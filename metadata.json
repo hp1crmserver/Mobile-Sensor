@@ -1,0 +1,8 @@
+{
+  "name": "MobileSensor beta",
+  "description": "Web app para monitoreo sísmico en tiempo real mediante el acelerógrafo del dispositivo móvil, con alertas push automáticas, gráficos interactivos, historial de eventos y exportación de reportes en PDF.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

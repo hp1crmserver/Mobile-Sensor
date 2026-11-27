@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "Mobile Sensor Versión Beta",
+  "short_name": "MobileSensor",
+  "description": "Monitoreo sísmico en tiempo real mediante el acelerógrafo del dispositivo móvil, alertas sonoras, integración Alexa y reportes PDF.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#0F172A",
+  "background_color": "#F8FAFC",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
