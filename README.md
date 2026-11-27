@@ -51,13 +51,24 @@ Esto compila el frontend en `dist/` y levanta `node server.ts` sirviendo tanto l
 
 El repositorio ya incluye todo lo necesario para desplegar en la nube sin configuración manual:
 
-### Opción 1: Render (recomendado, 1 clic con `render.yaml`)
+### Opción 1: GitHub Pages (automático con `.github/workflows/pages.yml`)
+
+> **Importante para evitar página en blanco:** Si activas GitHub Pages desde la rama `main / (root)`, el navegador intentará cargar `/src/main.tsx` sin compilar y verás una página en blanco. Usa **GitHub Actions** como origen:
+
+1. En tu repositorio de GitHub ve a **Settings → Pages**.
+2. En **Build and deployment → Source**, elige **GitHub Actions**.
+3. Haz `push` a `main` (o ejecuta el workflow **Deploy to GitHub Pages** en la pestaña **Actions**).
+4. GitHub compilará `dist/` automáticamente con rutas relativas (`./`) y publicará la web app lista para usar con HTTPS (ideal para el acelerógrafo móvil).
+
+*(Nota: GitHub Pages es alojamiento estático; el monitor sísmico, alertas sonoras, historial y exportación PDF funcionan completos, mientras que el proxy `/api/alexa/*` requiere un servidor Node como Render, Railway o Docker).*
+
+### Opción 2: Render (recomendado para full-stack con Alexa, 1 clic con `render.yaml`)
 
 1. Sube este proyecto a tu repositorio de GitHub.
 2. En [Render](https://render.com), selecciona **New + → Blueprint** y conecta tu repositorio.
 3. Render detectará automáticamente `render.yaml`, instalará dependencias, compilará (`npm run build`), ejecutará `npm start` y habilitará HTTPS automático (necesario para el acelerógrafo en móviles).
 
-### Opción 2: Railway / Heroku / PaaS
+### Opción 3: Railway / Heroku / PaaS
 
 1. Conecta el repositorio de GitHub en [Railway](https://railway.app) o Heroku.
 2. `.node-version` (`22`), `package.json` (`engines` + `build` + `start`) y `Procfile` configuran automáticamente:
@@ -65,7 +76,7 @@ El repositorio ya incluye todo lo necesario para desplegar en la nube sin config
    - Start: `npm start`
    - Healthcheck: `/api/health`
 
-### Opción 3: Docker / Docker Compose (VPS, Cloud Run, Fly.io, Coolify)
+### Opción 4: Docker / Docker Compose (VPS, Cloud Run, Fly.io, Coolify)
 
 ```bash
 docker compose up -d --build

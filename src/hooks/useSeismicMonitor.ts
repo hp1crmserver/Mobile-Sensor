@@ -172,6 +172,15 @@ export function useSeismicMonitor(
             stationName: cfg.stationName,
           }),
         });
+        const contentType = (res.headers.get('content-type') || '').toLowerCase();
+        if (!contentType.includes('application/json')) {
+          const note = 'Alexa requiere servidor Node activo (no disponible en hosting estático)';
+          setLastAlexaStatus(note);
+          setActiveAlertPopup((prev) =>
+            prev && prev.id === popupId ? { ...prev, alexaNote: note } : prev
+          );
+          return;
+        }
         const data = (await res.json()) as { ok?: boolean; error?: string; detail?: string };
         const note =
           res.ok && data.ok

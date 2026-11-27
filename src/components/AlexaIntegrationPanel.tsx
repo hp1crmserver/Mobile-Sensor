@@ -47,6 +47,13 @@ export const AlexaIntegrationPanel: React.FC<AlexaIntegrationPanelProps> = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token: alexa.voiceMonkeyToken }),
       });
+      const contentType = (res.headers.get('content-type') || '').toLowerCase();
+      if (!contentType.includes('application/json')) {
+        setDeviceLookupError(
+          'Esta vista está en modo estático (ej. GitHub Pages) sin servidor Node/Express activo para /api/alexa.'
+        );
+        return;
+      }
       const data = (await res.json()) as {
         ok?: boolean;
         error?: string;
@@ -91,6 +98,15 @@ export const AlexaIntegrationPanel: React.FC<AlexaIntegrationPanelProps> = ({
           stationName,
         }),
       });
+      const contentType = (res.headers.get('content-type') || '').toLowerCase();
+      if (!contentType.includes('application/json')) {
+        setTestResult({
+          ok: false,
+          message:
+            'El proxy /api/alexa no está disponible en hosting estático (GitHub Pages). Para Alexa usa Render, Railway, Docker o npm start.',
+        });
+        return;
+      }
       const data = (await res.json()) as {
         ok?: boolean;
         error?: string;
