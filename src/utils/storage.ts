@@ -22,6 +22,7 @@ export const DEFAULT_CONFIG: SensorConfig = {
     voiceMonkeyVersion: 'v3',
     voiceMonkeyToken: '',
     voiceMonkeyDevice: '',
+    backendUrl: '',
   },
 };
 

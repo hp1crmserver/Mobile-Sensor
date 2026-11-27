@@ -23,6 +23,7 @@ export interface AlexaConfig {
   voiceMonkeyVersion: 'v3' | 'v2';
   voiceMonkeyToken: string;
   voiceMonkeyDevice: string;
+  backendUrl?: string;
 }
 
 export type SensorStatus =

@@ -15,6 +15,7 @@ import {
   playSeismicAlertTone,
   unlockSeismicAudio,
 } from '../utils/seismicEngine';
+import { triggerAlexaAlert } from '../utils/alexaClient';
 import { AlertPopupData } from '../components/SeismicAlertPopup';
 
 interface TelemetrySnapshot {
@@ -153,50 +154,22 @@ export function useSeismicMonitor(
         customAnnouncement ??
         `Alerta de movimiento detectado en ${cfg.stationName}. Aceleración g máxima de ${peakG.toFixed(3)}, equivalente a ${peakMs2.toFixed(2)} metros por segundo al cuadrado, nivel ${severity}, escala Mercalli ${mercalli}.`;
 
-      try {
-        const res = await fetch('/api/alexa/trigger', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            provider: cfg.alexa.provider,
-            webhookUrl: cfg.alexa.webhookUrl,
-            notifyMeAccessCode: cfg.alexa.notifyMeAccessCode,
-            voiceMonkeyInputMode: cfg.alexa.voiceMonkeyInputMode,
-            voiceMonkeyVersion: cfg.alexa.voiceMonkeyVersion,
-            voiceMonkeyToken: cfg.alexa.voiceMonkeyToken,
-            voiceMonkeyDevice: cfg.alexa.voiceMonkeyDevice,
-            announcement,
-            pgaG: peakG,
-            mercalli,
-            severity,
-            stationName: cfg.stationName,
-          }),
-        });
-        const contentType = (res.headers.get('content-type') || '').toLowerCase();
-        if (!contentType.includes('application/json')) {
-          const note = 'Alexa requiere servidor Node activo (no disponible en hosting estático)';
-          setLastAlexaStatus(note);
-          setActiveAlertPopup((prev) =>
-            prev && prev.id === popupId ? { ...prev, alexaNote: note } : prev
-          );
-          return;
-        }
-        const data = (await res.json()) as { ok?: boolean; error?: string; detail?: string };
-        const note =
-          res.ok && data.ok
-            ? `Alexa notificada (${data.detail ?? 'OK'})`
-            : `Alexa error: ${data.error ?? 'fallo en el envío'}`;
-        setLastAlexaStatus(`${new Date().toLocaleTimeString('es-ES')} · ${note}`);
-        setActiveAlertPopup((prev) =>
-          prev && prev.id === popupId ? { ...prev, alexaNote: note } : prev
-        );
-      } catch {
-        const note = 'Alexa: error de conexión con el servidor';
-        setLastAlexaStatus(note);
-        setActiveAlertPopup((prev) =>
-          prev && prev.id === popupId ? { ...prev, alexaNote: note } : prev
-        );
-      }
+      const result = await triggerAlexaAlert({
+        alexa: cfg.alexa,
+        announcement,
+        pgaG: peakG,
+        mercalli,
+        severity,
+        stationName: cfg.stationName,
+      });
+
+      const note = result.ok
+        ? `Alexa notificada (${result.detail ?? 'OK'})`
+        : `Alexa error: ${result.error ?? 'fallo en el envío'}`;
+      setLastAlexaStatus(`${new Date().toLocaleTimeString('es-ES')} · ${note}`);
+      setActiveAlertPopup((prev) =>
+        prev && prev.id === popupId ? { ...prev, alexaNote: note } : prev
+      );
     },
     []
   );

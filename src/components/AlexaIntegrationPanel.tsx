@@ -1,18 +1,17 @@
 import React, { useState } from 'react';
-import { Radio, Send, ChevronDown, ChevronUp, Eye, EyeOff, AlertTriangle, Search } from 'lucide-react';
+import { Radio, Send, ChevronDown, ChevronUp, Eye, EyeOff, AlertTriangle, Search, Server } from 'lucide-react';
 import { AlexaConfig, AlexaProvider } from '../types/seismic';
+import {
+  detectVoiceMonkeyDevices,
+  triggerAlexaAlert,
+  VoiceMonkeyDeviceItem,
+} from '../utils/alexaClient';
 
 interface AlexaIntegrationPanelProps {
   alexa: AlexaConfig;
   stationName: string;
   lastAlexaStatus?: string | null;
   onChangeAlexa: (next: Partial<AlexaConfig>) => void;
-}
-
-interface VoiceMonkeyDeviceItem {
-  id: string;
-  name: string;
-  type: string;
 }
 
 export const AlexaIntegrationPanel: React.FC<AlexaIntegrationPanelProps> = ({
@@ -42,35 +41,17 @@ export const AlexaIntegrationPanel: React.FC<AlexaIntegrationPanelProps> = ({
     setDeviceLookupError(null);
     setDetectedDevices([]);
     try {
-      const res = await fetch('/api/alexa/voicemonkey-devices', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token: alexa.voiceMonkeyToken }),
-      });
-      const contentType = (res.headers.get('content-type') || '').toLowerCase();
-      if (!contentType.includes('application/json')) {
-        setDeviceLookupError(
-          'Esta vista está en modo estático (ej. GitHub Pages) sin servidor Node/Express activo para /api/alexa.'
-        );
-        return;
-      }
-      const data = (await res.json()) as {
-        ok?: boolean;
-        error?: string;
-        devices?: VoiceMonkeyDeviceItem[];
-      };
-      if (!res.ok || !data.ok) {
-        setDeviceLookupError(data.error || 'No se pudieron obtener los dispositivos.');
-      } else if (!data.devices || data.devices.length === 0) {
+      const result = await detectVoiceMonkeyDevices(alexa.voiceMonkeyToken, alexa.backendUrl);
+      if (!result.ok) {
+        setDeviceLookupError(result.error || 'No se pudieron obtener los dispositivos.');
+      } else if (!result.devices || result.devices.length === 0) {
         setDeviceLookupError('No se encontraron dispositivos Echo vinculados en tu cuenta Voice Monkey.');
       } else {
-        setDetectedDevices(data.devices);
-        if (!alexa.voiceMonkeyDevice.trim() && data.devices[0]?.id) {
-          onChangeAlexa({ voiceMonkeyDevice: data.devices[0].id });
+        setDetectedDevices(result.devices);
+        if (!alexa.voiceMonkeyDevice.trim() && result.devices[0]?.id) {
+          onChangeAlexa({ voiceMonkeyDevice: result.devices[0].id });
         }
       }
-    } catch {
-      setDeviceLookupError('Error de red al consultar dispositivos Voice Monkey.');
     } finally {
       setDetectingDevices(false);
     }
@@ -80,43 +61,18 @@ export const AlexaIntegrationPanel: React.FC<AlexaIntegrationPanelProps> = ({
     setTesting(true);
     setTestResult(null);
     try {
-      const res = await fetch('/api/alexa/trigger', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          provider: alexa.provider,
-          webhookUrl: alexa.webhookUrl,
-          notifyMeAccessCode: alexa.notifyMeAccessCode,
-          voiceMonkeyInputMode: alexa.voiceMonkeyInputMode,
-          voiceMonkeyVersion: alexa.voiceMonkeyVersion,
-          voiceMonkeyToken: alexa.voiceMonkeyToken,
-          voiceMonkeyDevice: alexa.voiceMonkeyDevice,
-          announcement: `Alerta de movimiento detectado. Prueba desde ${stationName}. Aceleración g máxima de 0.120, equivalente a 1.18 metros por segundo al cuadrado, nivel Significativo, escala Mercalli V.`,
-          pgaG: 0.12,
-          mercalli: 'V',
-          severity: 'Significativo',
-          stationName,
-        }),
+      const result = await triggerAlexaAlert({
+        alexa,
+        announcement: `Alerta de movimiento detectado. Prueba desde ${stationName}. Aceleración g máxima de 0.120, equivalente a 1.18 metros por segundo al cuadrado, nivel Significativo, escala Mercalli V.`,
+        pgaG: 0.12,
+        mercalli: 'V',
+        severity: 'Significativo',
+        stationName,
       });
-      const contentType = (res.headers.get('content-type') || '').toLowerCase();
-      if (!contentType.includes('application/json')) {
+      if (!result.ok) {
         setTestResult({
           ok: false,
-          message:
-            'El proxy /api/alexa no está disponible en hosting estático (GitHub Pages). Para Alexa usa Render, Railway, Docker o npm start.',
-        });
-        return;
-      }
-      const data = (await res.json()) as {
-        ok?: boolean;
-        error?: string;
-        detail?: string;
-        provider?: string;
-      };
-      if (!res.ok || !data.ok) {
-        setTestResult({
-          ok: false,
-          message: data.error || 'No se pudo completar el envío hacia Alexa.',
+          message: result.error || 'No se pudo completar el envío hacia Alexa.',
         });
       } else {
         const autoEnabledNow = !alexa.enabled;
@@ -126,15 +82,10 @@ export const AlexaIntegrationPanel: React.FC<AlexaIntegrationPanelProps> = ({
         setTestResult({
           ok: true,
           message: autoEnabledNow
-            ? `Señal enviada a Alexa (${data.detail ?? 'OK'}). Envío automático activado.`
-            : `Señal enviada a Alexa (${data.detail ?? 'OK'}).`,
+            ? `Señal enviada a Alexa (${result.detail ?? 'OK'}). Envío automático activado.`
+            : `Señal enviada a Alexa (${result.detail ?? 'OK'}).`,
         });
       }
-    } catch {
-      setTestResult({
-        ok: false,
-        message: 'Error de red al contactar el servidor de integración.',
-      });
     } finally {
       setTesting(false);
     }
@@ -444,6 +395,25 @@ export const AlexaIntegrationPanel: React.FC<AlexaIntegrationPanelProps> = ({
               Último envío automático: {lastAlexaStatus}
             </p>
           )}
+
+          {/* Optional Remote Backend URL for Static GitHub Pages */}
+          <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
+            <label
+              htmlFor="alexa-backend-url"
+              className="flex items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-400 mb-1"
+            >
+              <Server className="w-3.5 h-3.5 text-slate-400" />
+              Servidor Backend Alexa (opcional, solo si deseas proxy completo desde GitHub Pages)
+            </label>
+            <input
+              id="alexa-backend-url"
+              type="url"
+              value={alexa.backendUrl ?? ''}
+              onChange={(e) => onChangeAlexa({ backendUrl: e.target.value })}
+              placeholder="Ej. https://tu-app.onrender.com (vacío = modo directo en GitHub Pages o proxy local)"
+              className="w-full h-9 px-3 text-xs font-mono bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-cyan-500"
+            />
+          </div>
         </div>
 
         {/* Architectural Viability & Setup Guide */}
@@ -463,7 +433,7 @@ export const AlexaIntegrationPanel: React.FC<AlexaIntegrationPanelProps> = ({
           </div>
 
           <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-            Usa el endpoint <strong>Announcement (v2)</strong> o <strong>Announce (v3)</strong> (parámetro <code className="font-mono">speech</code>) con tu Token y Device ID para que Alexa hable el reporte sísmico en voz alta. Activa también <strong>Envío automático activo</strong> arriba.
+            Usa el endpoint <strong>Announcement (v2)</strong> o <strong>Announce (v3)</strong> (parámetro <code className="font-mono">speech</code>) con tu Token y Device ID para que Alexa hable el reporte sísmico en voz alta. En GitHub Pages funciona en <strong>modo directo</strong> o conectando tu backend en Render/Railway.
           </p>
 
           {showGuide && (

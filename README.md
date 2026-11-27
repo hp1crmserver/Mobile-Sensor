@@ -60,7 +60,7 @@ El repositorio ya incluye todo lo necesario para desplegar en la nube sin config
 3. Haz `push` a `main` (o ejecuta el workflow **Deploy to GitHub Pages** en la pestaña **Actions**).
 4. GitHub compilará `dist/` automáticamente con rutas relativas (`./`) y publicará la web app lista para usar con HTTPS (ideal para el acelerógrafo móvil).
 
-*(Nota: GitHub Pages es alojamiento estático; el monitor sísmico, alertas sonoras, historial y exportación PDF funcionan completos, mientras que el proxy `/api/alexa/*` requiere un servidor Node como Render, Railway o Docker).*
+*(Nota: En GitHub Pages, **Voice Monkey** y **Notify Me** funcionan automáticamente en **modo directo HTTPS desde el navegador**. Si también quieres autodetección de dispositivos Echo o webhooks personalizados con validación completa, despliega el backend en Render/Railway usando `render.yaml` y pega su URL en **Servidor Backend Alexa**).*
 
 ### Opción 2: Render (recomendado para full-stack con Alexa, 1 clic con `render.yaml`)
 
