@@ -12,8 +12,9 @@ const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT) || 3000;
 const isDev =
-  process.env.NODE_ENV === 'development' ||
-  process.argv.some((arg) => arg.toLowerCase().includes('tsx'));
+  process.env.NODE_ENV !== 'production' &&
+  (process.env.NODE_ENV === 'development' ||
+    process.argv.some((arg) => arg.toLowerCase().includes('tsx')));
 
 function isPrivateOrBlockedIp(ip: string): boolean {
   if (net.isIPv4(ip)) {
@@ -496,9 +497,20 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`Mobile Sensor Versión Beta escuchando en http://0.0.0.0:${PORT}`);
   });
+
+  const shutdown = (signal: string) => {
+    console.log(`Recibida señal ${signal}, cerrando servidor...`);
+    server.close(() => {
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(0), 5000).unref();
+  };
+
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
 }
 
 startServer().catch((err) => {
